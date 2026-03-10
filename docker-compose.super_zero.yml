@@ -1,0 +1,153 @@
+name: super-monster-zero
+
+services:
+  # ─── SUPER MONSTER ZERO — Core Agent ─────────────────────────────────────
+  agent-zero:
+    container_name: super-monster-zero
+    image: super-monster-zero:latest
+    build:
+      context: .
+      dockerfile: DockerfileLocal
+      args:
+        BRANCH: local
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Activate Super Zero profile
+      A0_SET_agent_profile: super_zero
+      A0_SET_agent_memory_subdir: super_zero
+      A0_SET_agent_knowledge_subdir: super_zero
+      A0_SET_tts_kokoro: "true"
+      A0_SET_mcp_server_enabled: "true"
+      # Shared service endpoints
+      CHROMA_HOST: chromadb
+      CHROMA_PORT: "8000"
+      SEARXNG_URL: http://searxng:8080
+      LIVEKIT_URL: ws://livekit:7880
+    ports:
+      - "55080:80"          # Agent Zero Web UI
+      - "55022:22"          # SSH access
+      - "9000-9009:9000-9009" # RFC sandbox ports
+    volumes:
+      - agent_zero_memory:/root/agent-zero/memory
+      - agent_zero_work:/root/agent-zero/work
+      - agent_zero_logs:/root/agent-zero/logs
+      # Mount conf so MCP army config persists
+      - ./conf:/root/agent-zero/conf:ro
+      # Mount custom knowledge and skills
+      - ./knowledge/super_zero:/root/agent-zero/knowledge/super_zero:ro
+      - ./skills/super_zero:/root/agent-zero/skills/super_zero:ro
+    depends_on:
+      chromadb:
+        condition: service_healthy
+      searxng:
+        condition: service_started
+    networks:
+      - super_zero_net
+    labels:
+      com.super_zero.role: "core"
+      com.super_zero.description: "Supreme Commander — Agent Zero with Super Monster Zero profile"
+
+  # ─── CHROMADB — Vector Memory Backend ────────────────────────────────────
+  chromadb:
+    container_name: super-zero-chromadb
+    image: chromadb/chroma:latest
+    restart: unless-stopped
+    environment:
+      IS_PERSISTENT: "TRUE"
+      ANONYMIZED_TELEMETRY: "FALSE"
+      CHROMA_SERVER_AUTHN_PROVIDER: ""
+    volumes:
+      - chroma_data:/chroma/chroma
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - super_zero_net
+    labels:
+      com.super_zero.role: "memory"
+      com.super_zero.description: "ChromaDB vector store for semantic memory"
+
+  # ─── SEARXNG — Private Web Search ────────────────────────────────────────
+  searxng:
+    container_name: super-zero-searxng
+    image: searxng/searxng:latest
+    restart: unless-stopped
+    environment:
+      SEARXNG_SECRET: "${SEARXNG_SECRET:-super_zero_secret_change_me}"
+      SEARXNG_BASE_URL: http://localhost:8888
+    volumes:
+      - searxng_data:/etc/searxng
+    ports:
+      - "8888:8080"
+    networks:
+      - super_zero_net
+    labels:
+      com.super_zero.role: "search"
+      com.super_zero.description: "Private self-hosted web search (no API key needed)"
+
+  # ─── LIVEKIT — Real-Time Voice ────────────────────────────────────────────
+  livekit:
+    container_name: super-zero-livekit
+    image: livekit/livekit-server:latest
+    restart: unless-stopped
+    command: --dev --bind 0.0.0.0
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-devkey}: ${LIVEKIT_API_SECRET:-secret}"
+    ports:
+      - "7880:7880"   # WebSocket
+      - "7881:7881"   # TURN/TLS
+      - "7882:7882/udp"  # UDP
+    networks:
+      - super_zero_net
+    labels:
+      com.super_zero.role: "voice"
+      com.super_zero.description: "LiveKit real-time voice/audio server"
+    profiles:
+      - voice  # Only start with: docker compose --profile voice up
+
+  # ─── MCP PROXY — Central MCP Hub ─────────────────────────────────────────
+  mcp-proxy:
+    container_name: super-zero-mcp-proxy
+    image: node:20-alpine
+    restart: unless-stopped
+    working_dir: /app
+    command: >
+      sh -c "npm install -g
+        @modelcontextprotocol/server-memory
+        @modelcontextprotocol/server-sequential-thinking
+        @modelcontextprotocol/server-fetch
+        && echo 'MCP servers cached' && tail -f /dev/null"
+    volumes:
+      - mcp_cache:/root/.npm
+    networks:
+      - super_zero_net
+    labels:
+      com.super_zero.role: "mcp"
+      com.super_zero.description: "MCP server pre-cache container"
+    profiles:
+      - mcp-setup  # Only used during setup: docker compose --profile mcp-setup up
+
+networks:
+  super_zero_net:
+    driver: bridge
+    name: super_zero_network
+
+volumes:
+  agent_zero_memory:
+    name: super_zero_memory
+  agent_zero_work:
+    name: super_zero_work
+  agent_zero_logs:
+    name: super_zero_logs
+  chroma_data:
+    name: super_zero_chroma
+  searxng_data:
+    name: super_zero_searxng
+  mcp_cache:
+    name: super_zero_mcp_cache

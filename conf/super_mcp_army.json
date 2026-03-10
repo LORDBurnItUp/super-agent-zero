@@ -1,0 +1,161 @@
+{
+  "_comment": "SUPER MONSTER ZERO — MCP ARMY CONFIGURATION",
+  "_description": "Full MCP server fleet combining: ottomator-agents mcp-agent-army, oh-my-opencode MCP configs, agent-zero native MCP, openclaw tools. Load via Settings > MCP Servers.",
+  "mcpServers": {
+
+    "brave-search": {
+      "_source": "ottomator-agents/mcp-agent-army",
+      "_capability": "Real-time web search with privacy",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-brave-search"],
+      "env": {
+        "BRAVE_API_KEY": "${BRAVE_API_KEY}"
+      }
+    },
+
+    "github": {
+      "_source": "ottomator-agents/mcp-agent-army",
+      "_capability": "GitHub repository operations: PRs, issues, commits, code search",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      }
+    },
+
+    "filesystem": {
+      "_source": "ottomator-agents/pydantic-ai-mcp-agent",
+      "_capability": "Local filesystem read/write operations",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "${LOCAL_FILE_DIR}"]
+    },
+
+    "slack": {
+      "_source": "ottomator-agents/mcp-agent-army",
+      "_capability": "Slack messaging, channel management, thread reading",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-slack"],
+      "env": {
+        "SLACK_BOT_TOKEN": "${SLACK_BOT_TOKEN}",
+        "SLACK_TEAM_ID": "${SLACK_TEAM_ID}"
+      }
+    },
+
+    "airtable": {
+      "_source": "ottomator-agents/mcp-agent-army",
+      "_capability": "Airtable database read/write/query operations",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "airtable-mcp-server"],
+      "env": {
+        "AIRTABLE_API_KEY": "${AIRTABLE_API_KEY}"
+      }
+    },
+
+    "firecrawl": {
+      "_source": "ottomator-agents/mcp-agent-army",
+      "_capability": "Advanced web scraping, site crawling, content extraction",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "firecrawl-mcp"],
+      "env": {
+        "FIRECRAWL_API_KEY": "${FIRECRAWL_API_KEY}"
+      }
+    },
+
+    "sqlite": {
+      "_source": "ottomator-agents/pydantic-ai-mcp-agent",
+      "_capability": "Local SQLite database operations",
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run", "--rm", "-i",
+        "-v", "${SQLITE_DB_DIR}:/mcp",
+        "mcp/sqlite",
+        "--db-path", "/mcp/super_zero.db"
+      ]
+    },
+
+    "context7": {
+      "_source": "oh-my-opencode/src/mcp",
+      "_capability": "Up-to-date library documentation lookup for any package/framework",
+      "type": "sse",
+      "url": "https://mcp.context7.com/mcp"
+    },
+
+    "websearch-exa": {
+      "_source": "oh-my-opencode/src/mcp",
+      "_capability": "Semantic web search via Exa AI — finds relevant, high-quality results",
+      "type": "sse",
+      "url": "https://mcp.exa.ai/mcp?tools=web_search_exa",
+      "headers": {
+        "x-api-key": "${EXA_API_KEY}"
+      }
+    },
+
+    "grep-app": {
+      "_source": "oh-my-opencode/src/mcp",
+      "_capability": "Search code across public GitHub repositories",
+      "type": "sse",
+      "url": "https://grep.app/mcp"
+    },
+
+    "agent-zero-http": {
+      "_source": "openclaw CLAUDE.md / system MCP config",
+      "_capability": "Connect to remote Agent Zero instances for distributed agent coordination",
+      "type": "streamable-http",
+      "url": "http://localhost:32768/mcp/t-Jh5VNlIzFJMBVQv5/p-vocode_openclaw_agentzero_antigravity_project/http"
+    },
+
+    "agent-zero-sse": {
+      "_source": "openclaw CLAUDE.md / system MCP config",
+      "_capability": "SSE connection to remote Agent Zero for real-time streaming",
+      "type": "sse",
+      "url": "http://localhost:32768/mcp/t-Jh5VNlIzFJMBVQv5/p-vocode_openclaw_agentzero_antigravity_project/sse"
+    },
+
+    "puppeteer": {
+      "_source": "standard MCP ecosystem",
+      "_capability": "Browser automation — screenshots, form fill, interaction, scraping",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-puppeteer"]
+    },
+
+    "postgres": {
+      "_source": "standard MCP ecosystem",
+      "_capability": "PostgreSQL database queries and operations",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-postgres", "${POSTGRES_CONNECTION_STRING}"]
+    },
+
+    "memory": {
+      "_source": "standard MCP ecosystem",
+      "_capability": "Persistent knowledge graph memory across sessions",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
+    },
+
+    "sequential-thinking": {
+      "_source": "standard MCP ecosystem",
+      "_capability": "Step-by-step reasoning and complex problem decomposition",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-sequential-thinking"]
+    },
+
+    "fetch": {
+      "_source": "standard MCP ecosystem",
+      "_capability": "Fetch any URL and return clean content — web pages, APIs, feeds",
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-fetch"]
+    }
+  }
+}
